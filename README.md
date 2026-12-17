@@ -1,10 +1,21 @@
-# Lean proofs: square compactness investigation
+# Lean proofs
+
+## Apéry polynomials
+
+For every integer `n > 1`, the Apéry polynomial of degree `n` has no rational
+zero. This settles the linear-factor case of Zhi-Wei Sun's irreducibility
+conjecture. The [Apéry project](Apery/README.md) is a separate Lean 4.33.1
+build with its own mathlib pin.
+
+[Paper (PDF)](Apery/paper/apery-rational-zeros.pdf) · [LaTeX](Apery/paper/apery-rational-zeros.tex) · [Lean proof](Apery/RationalRoots.lean)
+
+## Square compactness investigation
 
 Formal checkpoints for the investigation of square compactness and the
 κ-complete filter extension principle. Lean and mathlib are pinned to **v4.35.0**;
 `lake-manifest.json` pins the transitive dependencies.
 
-## Current status
+### Current status
 
 The first checkpoint verifies:
 
@@ -29,7 +40,7 @@ These are baseline formalizations, with no claim of mathematical novelty.
 `LeanProofs.Definitions.MainConjecture` records a universe-relative research
 target as a definition of a proposition, not as an axiom or proved theorem.
 
-## Build
+### Build
 
 Install [elan](https://github.com/leanprover/elan), then run:
 
@@ -44,7 +55,7 @@ The optional `scripts/compat/proc_self.c` adapts executable-path lookup in
 containers exposing `/proc/self/exe` but not `/proc/<pid>/exe`. Normal machines
 do not need it. It changes no mathematical code or kernel checks.
 
-## Files
+### Files
 
 - `LeanProofs/Definitions.lean`: open-cover and filter-extension formulations.
 - `LeanProofs/CompactWitness.lean`: proved intersection lemmas.
@@ -56,7 +67,7 @@ do not need it. It changes no mathematical code or kernel checks.
 - `results/2026-10-28/`: raw candidate logs, complete proofs, and axiom audits.
 - `research/STATUS.md`: precise boundary between proved and open statements.
 
-## Reproduce a search
+### Reproduce a search
 
 ```sh
 python3 scripts/proof_search.py search/tasks/persistent_value.json \

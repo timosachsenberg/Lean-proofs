@@ -1,0 +1,19 @@
+Left to Solve (https://lefttosolve.com)
+Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+
+Lean code from lefttosolve2/open-math-agents, distributed under Apache-2.0.
+See LICENSE-lean.txt for the license text.
+https://github.com/lefttosolve2/open-math-agents/tree/b0b0573b32f7690152daa4145554d5984b3014fe
+
+RationalRoots.lean is an unchanged copy of proofs/oeis-a005259.R2.H3.R1.H1.lean
+by @timosachsenberg, merged in pull request 287910. Its opening reduction
+comes from pull request 283684 by the same contributor and the Lucas
+argument adapts the R3 reduction by @teamwong111.
+
+OMAReductions/R_oeis_a005259_R2_H3_R1.lean is an edited interface.
+It includes only the Apéry polynomial definition from statements/oeis-a005259.lean
+by @niclorusso and the H1 definition from reductions/oeis-a005259.R2.H3.R1.lean
+by @i-qedaudit. It imports the required mathlib modules directly.
+
+Upstream notices and attribution
+https://github.com/lefttosolve2/open-math-agents/blob/b0b0573b32f7690152daa4145554d5984b3014fe/NOTICE

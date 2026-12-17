@@ -1,0 +1,762 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{newunicodechar}
+\newunicodechar{ℕ}{\ensuremath{\mathbb N}}
+\newunicodechar{ℚ}{\ensuremath{\mathbb Q}}
+\newunicodechar{≠}{\ensuremath{\ne}}
+\usepackage[margin=30mm,top=28mm,bottom=29mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype,booktabs,fancyhdr,xcolor}
+\definecolor{blueink}{HTML}{174965}
+\usepackage[colorlinks=true,linkcolor=blueink,citecolor=blueink,urlcolor=blueink,
+  pdfauthor={Timo Sachsenberg},pdftitle={Rational zeros of Apéry polynomials}]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\lean}[1]{\texttt{\small #1}}
+\newcommand{\github}[2]{\href{https://github.com/#1}{#2}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape Rational zeros of Apéry polynomials}
+\fancyhead[R]{\small Timo Sachsenberg}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.25pt}
+\raggedbottom
+\clubpenalty=8000
+\widowpenalty=8000
+\emergencystretch=1.5em
+\title{\bfseries Rational zeros of Apéry polynomials}
+\author{Timo Sachsenberg}
+\date{\small Preprint \enspace$\cdot$\enspace 17 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We prove that the only rational zero in the family of Apéry polynomials
+is $-1/4$, in degree one. This settles the linear-factor case of
+Zhi-Wei Sun's irreducibility conjecture. If $-1/b$ is a zero,
+the coefficients of the quotient by $1+bX$ satisfy a first-order recurrence.
+For large degree $n$ and large $b$, we weight the quotient coefficients
+so that finite differences cancel the first $r=\lfloor(n-5)/4\rfloor$
+terms of the reversed recurrence.
+After clearing denominators the sums are integers of absolute value less
+than one. Their vanishing forces a polynomial of degree at most $4r$
+to have at least $4r+1$ zeros counted with multiplicity.
+Two finite sieves and a $2$-adic argument cover the remaining range.
+The rational nonvanishing theorem, including the finite checks, is
+formalized in Lean~4.
+\end{abstract}
+
+\section{Introduction}
+
+For an integer $n\ge0$, write
+\begin{equation}\label{eq:def}
+ A_n(X)=\sum_{k=0}^n B_k^2 X^k,
+ \qquad B_k=\binom nk\binom{n+k}{k}.
+\end{equation}
+We suppress $n$ in $B_k$ and set $B_k=0$ for $k>n$.
+The values $A_n(1)=1,5,73,1445,\ldots$ are the Apéry numbers that
+occur in Apéry's proof of the irrationality of $\zeta(3)$
+\cite{neuschel,oeis}. In 2013 Sun conjectured that $A_n$ is irreducible
+over $\Q$ for every $n\ge1$ \cite{oeis}. We address the possibility
+of a factor of degree one.
+
+\begin{theorem}\label{thm:main}
+For every integer $n>1$ and every $x\in\Q$, one has $A_n(x)\ne0$.
+\end{theorem}
+
+The restriction is sharp, since $A_0=1$ and $A_1=1+4X$.
+In degrees two and three a factorization over $\Q$ would necessarily
+have a linear factor. For $n\ge4$ the theorem leaves open
+whether $A_n$ can split into two factors each of degree at least two.
+
+Neuschel proved that all zeros of $A_n$ are real and negative
+\cite[Lemma~3.1 of the preprint]{neuschel}. Combining that result with
+Theorem~\ref{thm:main} gives the following consequence.
+
+\begin{corollary}
+For every $n>1$, all zeros of $A_n$ are negative irrational numbers.
+\end{corollary}
+
+\subsection*{Strategy of proof}
+
+The positive coefficients and constant term $1$ in \eqref{eq:def}
+force any rational zero to be $-1/b$ with $b$ a positive integer,
+by the rational root theorem. For fixed $n$, we even have
+$b\mid\binom{2n}{n}^{2}$. The difficulty is to control the candidates
+as $n$ varies.
+
+Sections~\ref{sec:dyadic} and~\ref{sec:finite} give two restrictions
+that complement one another. Reduction modulo small primes, with all
+possible base-$p$ digits of $n$ allowed, eliminates every $b<2^{36}$
+except $4$. A valuation argument handles $4$. Conversely, for
+$n\le100\,000$ a restriction on the odd prime powers dividing $b$
+gives $b<2^{29}$. Thus a counterexample must have both $n$ and $b$ large.
+
+We exploit the size of $b$ by dividing $A_n$ by $1+bX$. Each backwards
+step in the coefficient recurrence gains a factor of $1/b$, but also
+introduces a shifted coefficient of $A_n$. Section~\ref{sec:weights}
+constructs a family of weights that cancels all shifts through
+$r=\lfloor(n-5)/4\rfloor$. Sections~\ref{sec:denominator}
+and~\ref{sec:size} bound the denominators and the remaining terms.
+Section~\ref{sec:interpolation} turns the resulting identities into a
+contradiction. The choice of $r$ leaves just enough equations to recover
+a polynomial of degree at most $4r$ and then apply its recurrence
+as a polynomial identity.
+
+\section{The two possible denominator classes}\label{sec:dyadic}
+
+Write $v_p$ for the valuation normalized by $v_p(p)=1$. In a vanishing
+sum of nonzero rationals the least valuation must occur at least twice.
+We apply this observation first to the individual terms of $A_n(-1/b)$
+and then to a sum in which the last two terms have been combined.
+
+\begin{proposition}\label{prop:dyadic}
+Suppose $n>1$, $b$ is a positive integer and $A_n(-1/b)=0$. Then either
+\begin{enumerate}
+\item $b\equiv 2\pmod 4$ and $n\equiv 2$ or $3\pmod 4$, or
+\item $b=4t\equiv 4\pmod {16}$, $n$ is odd, $t\ne 1$ and
+      $v_2(t-1)=v_2(n-1)+1$.
+\end{enumerate}
+In particular, $A_n(-1/4)\ne 0$.
+\end{proposition}
+
+\begin{proof}
+Put $e=v_2(b)$, $F(k)=v_2(k!)$, $c_k=v_2\binom{n+k}{2k}$ and
+$u_k=B_k^2(-1/b)^k$. The factorization
+$B_k=\binom{n+k}{2k}\binom{2k}{k}$ and the identity $F(2k)=k+F(k)$
+give
+\begin{equation}\label{eq:dyadicterms}
+v_2(u_k)=(2-e)k-2F(k)+2c_k,
+\qquad c_n=c_{n-1}=0.
+\end{equation}
+If $e=0$, the constant term alone has valuation zero, since
+$\binom{2k}{k}=2\binom{2k-1}{k-1}$ for $k>0$.
+If $e\ge 3$, the term $u_n$ alone has least valuation by monotonicity of
+$F$. The same holds for $e=2$ and $n$ even, since then $F(n)>F(n-1)$.
+
+Suppose $e=1$ and $n\equiv 0$ or $1\pmod 4$. Let $m$ be the largest
+multiple of four at most $n$, so $c_m=0$. For $k<m$ put $d=m-k$.
+Counting multiples of two and four in $(k,m]$ gives
+\[
+ F(m)-F(k)\ge \lceil d/2\rceil+\lceil d/4\rceil>d/2.
+\]
+Thus $v_2(u_k)>v_2(u_m)$ by \eqref{eq:dyadicterms}. If $n=m+1$, then
+$F(n)=F(m)$ and $v_2(u_n)=v_2(u_m)+1$. This again gives a unique
+minimum. Hence $e=1$ requires the first alternative.
+
+It remains to consider $e=2$ and odd $n$. Write $b=4t$ with $t$ odd,
+$m=n-1$ and $a=v_2(m)\ge 1$. Since $2B_{n-1}=nB_n$, division of the
+root equation by $u_n$ gives
+\begin{equation}\label{eq:dyadicshift}
+ n^2(t-1)=1-n^2+\sum_{k=0}^{m-1}\frac{u_k}{u_n},
+ \qquad
+ v_2(u_k/u_n)=2\bigl(F(n)-F(k)+c_k\bigr).
+\end{equation}
+We show that the right side has valuation exactly $a+1$.
+
+If $4\mid m$, then $1-n^2=-m(m+2)$ has valuation $a+1$, whereas
+each summand has valuation at least $2a>a+1$ because $k<m$.
+If $m\equiv 2\pmod 4$, then $a=1$ and $v_2(1-n^2)\ge 3$.
+Here $F(n)-F(m-1)=F(n)-F(m-2)=1$. Moreover,
+\[
+ \binom{2m}{2}=m(2m-1),\qquad
+ \binom{2m-1}{3}=\frac{(2m-1)(m-1)(2m-3)}{3},
+\]
+so $c_{m-1}=1$ and $c_{m-2}=0$. The corresponding valuations in
+\eqref{eq:dyadicshift} are $4$ and $2$, respectively. For $k\le m-3$
+the interval $(k,n]$ contains both $m-2$ and $m$, so $F(n)-F(k)\ge 2$.
+Thus the term at $m-2$ alone has least valuation $2=a+1$.
+
+In both cases the right side of \eqref{eq:dyadicshift} is nonzero.
+Since $n$ is odd, $t\ne 1$ and $v_2(t-1)=a+1\ge 2$. It follows that
+$t\equiv 1\pmod 4$, as required.
+\end{proof}
+
+\section{Two finite sieves}\label{sec:finite}
+
+Let $b$ be a positive integer with $A_n(-1/b)=0$ and $n>1$. We first bound the denominator from below, uniformly in the degree. We then
+bound it from above for degrees up to $100\,000$. The two bounds are
+incompatible in this range.
+
+\subsection{A sieve over all digits}
+
+Put
+\[
+ R_m(Y)=\sum_{k=0}^{m}\binom{m}{k}^{\!2}\binom{m+k}{k}^{\!2}Y^{m-k}.
+\]
+A root $-1/b$ of $A_n$ gives $R_n(-b)=0$. This identity can be reduced
+modulo every prime $p$, including the primes dividing $b$.
+
+\begin{lemma}\label{lem:digits}
+Let $p$ be prime. For $0\le d<p$ and $y\in\mathbb F_p$ we have
+$R_{ap+d}(y)=R_a(y)R_d(y)$ for every integer $a\ge0$.
+\end{lemma}
+\begin{proof}
+Write $k=ip+j$ with $0\le j<p$. Lucas's theorem, obtained by comparing
+coefficients in $(1+X)^{ap+d}\equiv(1+X^p)^a(1+X)^d\pmod p$, eliminates the
+terms with $j>d$. If $d+j\ge p$, then $d+j-p<j$, so both
+$\binom{ap+d+k}{k}$ and $\binom{d+j}{j}$ vanish modulo $p$.
+For the remaining terms, Lucas's theorem splits each binomial coefficient
+into its two factors and $y^{(a-i)p+d-j}=y^{a-i}y^{d-j}$. Summing over
+$0\le i\le a$ and $0\le j\le d$ gives the assertion.
+\end{proof}
+
+At $y=1$ the lemma recovers Gessel's Lucas congruence for the
+Apéry numbers \cite[Theorem~1]{gessel}. Applying it repeatedly at
+$y=-b$ shows that at least one base-$p$ digit $d$ of $n$ must satisfy
+$R_d(-b)=0$ in $\mathbb F_p$. Allowing \emph{every} digit removes the
+dependence on $n$. Thus $b\bmod p$ belongs to
+\[
+ E_p=\{c\in\{0,\ldots,p-1\}\mid R_d(-c)\equiv0\pmod p
+           \text{ for some }0\le d<p\}.
+\]
+For each odd prime $p\le109$, compute $E_p$ by starting at $h=0$ for
+each pair $(c,d)$ and successively replacing $h$ by
+$\binom dk^2\binom{d+k}k^2-ch\bmod p$ for $k=0,\ldots,d$.
+The final value is $R_d(-c)\bmod p$.
+
+By Proposition~\ref{prop:dyadic}, write $b=sa+c$ with $a\ge0$ and
+\[
+ (m,u)\in\{(4,2),(16,4)\},\qquad s=2145m,\qquad
+ c=mi+u,\quad 0\le i<2145 .
+\]
+Since $2145=3\cdot5\cdot11\cdot13$, these four primes test $c$ alone.
+Their sets are $\{0,1\}$, $\{0,4\}$, $\{0,1,4,10\}$ and
+$\{0,2,3,4,7,11\}$, respectively. By the Chinese remainder theorem
+exactly $96$ values of $i$ survive in each class.
+
+For $b<2^{36}$ it suffices to test $0\le a<U=\lceil 2^{36}/s\rceil$.
+The following algorithm uses integers as bit sets, numbering bits from
+zero. For each surviving $i$, initialize $H=2^U-1$. For each remaining
+odd prime $p\le109$ in increasing order form
+\[
+ M=\sum_{\substack{0\le j<p\\(sj+c)\bmod p\in E_p}}2^j,\qquad \ell=p .
+\]
+While $\ell<U$, replace $M$ by $M+2^\ell M$ and double $\ell$.
+This repeats the initial block without overlap. Replace $H$ by the
+bitwise intersection of $H$ and $M$. Bit $a$ stays set exactly when
+$sa+c$ passes every test so far. Summing the numbers of set bits over
+the $96$ choices gives the following counts. We retain all $U$ positions even when
+$sa+c$ slightly exceeds the cutoff.
+\[
+\begin{array}{c|r|rrrrrrr}
+  (m,u)& U & p=83&89&97&101&103&107&109\\ \hline
+  (4,2)  &8\,009\,264&264&104&44&18&6&2&0\\
+  (16,4) &2\,002\,316&70&31&16&5&2&1&1
+\end{array}
+\]
+The only surviving pair is $(i,a)=(0,0)$ in the second row, giving
+$b=4$. Indeed $R_1(-4)=0$, so the digit test alone cannot remove it.
+Proposition~\ref{prop:dyadic} excludes this case for $n>1$.
+
+\subsection{A restriction on odd prime powers}
+
+\begin{lemma}\label{lem:window}
+If $A_n(-1/b)=0$ and $q=p^e$ divides $b$, where $p$ is an odd prime
+and $e\ge1$, then there is an integer $j$ such that
+\begin{equation}\label{eq:window}
+  1\le j,\qquad 2j\le n,\qquad q^j\mid 2n+1-2j.
+\end{equation}
+\end{lemma}
+\begin{proof}
+In $R_n(-b)$ some term with $k<n$ has $p$-adic valuation at most that
+of the term with $k=n$, since a unique term of least valuation precludes
+cancellation. Dropping the nonnegative contribution of $\binom nk^2$
+gives
+\[
+ (n-k)e\le 2\left(v_p\binom{2n}{n}-v_p\binom{n+k}{k}\right).
+\]
+For $h\in\{n,k\}$ let $C_h$ consist of the integers $i\ge1$ with
+$(n\bmod p^i)+(h\bmod p^i)\ge p^i$. Legendre's factorial formula gives
+$|C_h|=v_p\binom{n+h}{h}$. Hence
+$2|C_n\setminus C_k|\ge(n-k)e>0$.
+Take $i$ maximal in the difference, so $2i\ge(n-k)e$, and put $P=p^i$.
+Writing $u=n\bmod P$, $w=k\bmod P$, we have $2u\ge P$ and $u+w<P$.
+Since $u\le w+n-k$, it follows that
+\[
+  (2n)\bmod P=2u-P<u-w\le n-k.
+\]
+The remainder is odd, so it equals $2j-1$ with $1\le j$ and
+$2j\le n-k$. Now $ej\le i$, and $q^j$ divides $P$, which divides
+$2n+1-2j$.
+\end{proof}
+
+For $2\le n\le100\,000$, any $q$ from Lemma~\ref{lem:window} that
+does not divide $2n-1$ must have $j\ge2$ and $q\nmid 2j-2$.
+Also $q^j\le200\,000$, whence $q\le447$ and $j\le11$. As the quotient
+$(2n+1-2j)/q^j$ is positive and odd, all possible $n$ lie in
+\[
+  n=(q^j+2j-1)/2+q^j t,\qquad t=0,1,2,\ldots.
+\]
+Including all odd integers $q\ge3$ in the indicated range can only
+increase the bound. The following Python code accumulates their least common multiples.
+\begin{verbatim}
+from math import lcm
+z = [1] * 100001
+for q in range(3, 448, 2):
+    for j in range(2, 12):
+        v = q**j
+        if v <= 200000 and (2*j-2) % q != 0:
+            for n in range((v+2*j-1)//2, 100001, v):
+                z[n] = lcm(z[n], q)
+upper = max((2*n-1)*z[n] for n in range(2, 100001))
+assert upper == 125702029
+\end{verbatim}
+The maximum occurs at $n=85\,980$ with $z[n]=731$. Each odd prime power
+dividing $b$ divides either $2n-1$ or $z[n]$. Since $v_2(b)\le2$,
+we obtain $b\mid4(2n-1)z[n]$ and hence $b<4\cdot2^{27}=2^{29}$.
+
+\begin{proposition}\label{prop:finite}
+If $n>1$, $b$ is a positive integer and $A_n(-1/b)=0$, then
+$b\ge2^{36}$ and $n>100\,000$.
+\end{proposition}
+\begin{proof}
+The digit sieve gives the first inequality. The prime power bound would
+contradict it if $n\le100\,000$.
+\end{proof}
+
+\section{The quotient and its weighted sums}\label{sec:weights}
+
+Suppose from now on that $A_n(-1/b)=0$, with $n\ge100\,000$ and
+$b\ge2^{36}$. Define integers $Q_k$ by
+\begin{equation}\label{eq:q}
+ Q_0=1,\qquad Q_k=B_k^2-bQ_{k-1}\quad(k\ge1).
+\end{equation}
+Then $Q_n=(-b)^n A_n(-1/b)=0$, so $Q_k=0$ for every $k\ge n$ and
+\[
+ A_n(X)=(1+bX)\sum_{k=0}^{n-1}Q_k X^k .
+\]
+
+\begin{lemma}
+For all $k\ge0$ one has
+\begin{equation}\label{eq:qbound}
+ 0\le Q_k\le B_k^2.
+\end{equation}
+\end{lemma}
+\begin{proof}
+For $1\le k\le n$ the ratio
+\[
+ \frac{B_k}{B_{k-1}}=\frac{(n-k+1)(n+k)}{k^2}
+ =\frac{n(n+1)}{k^2}+\frac1k-1
+\]
+is positive and decreasing. Thus $B_k^2\ge bB_{k-1}^2$ holds on
+an initial interval, possibly empty. On this interval the bound follows
+by forward induction in \eqref{eq:q} starting at $Q_0=1$.
+On the remaining interval, start at $Q_n=0$ and use
+$0\le Q_{k-1}=(B_k^2-Q_k)/b\le B_k^2/b<B_{k-1}^2$.
+\end{proof}
+
+Put
+\begin{equation}\label{eq:parameters}
+ r=\left\lfloor\frac{n-5}{4}\right\rfloor,\quad
+ 4r+5\le n\le4r+8,\quad r+1\le t\le n-3r ,
+\end{equation}
+where $t$ runs over integers. Define
+\begin{equation}\label{eq:weights}
+ U(X)=\frac{1}{r!}\prod_{a=1}^r(X+a),\qquad
+ W_t(k)=\frac{U(k)^3}{(k+t)\binom{k+t+3r}{3r}},\qquad
+ S_t=\sum_{k=0}^n(-1)^k\frac{Q_k}{B_k} W_t(k).
+\end{equation}
+In particular $U(k)=\binom{k+r}{r}$ for $k\ge0$.
+The numerator of $W_t(k)$ cancels factors from the shifted binomial
+coefficients. The denominator removes a block of $3r+1$ consecutive
+factors, bringing the polynomial degree just below $n$.
+
+\begin{lemma}\label{lem:orth}
+For each $1\le j\le r$ and each $t$ in \eqref{eq:parameters},
+\[
+ \sum_{k=0}^{n-j}(-1)^k \frac{B_{k+j}^{\,2}}{B_k}W_t(k)=0 .
+\]
+\end{lemma}
+\begin{proof}
+We use the finite difference identity
+\begin{equation}\label{eq:diff}
+ \sum_{m=0}^n(-1)^m\binom nm P(m)=0 \qquad(\deg P<n),
+\end{equation}
+since the $n$th forward difference of $P$ vanishes.
+Write $m=k+j$ and $I=\{t-j,\ldots,t-j+3r\}\subseteq\{1,\ldots,n\}$.
+For $j\le m\le n$ we claim that
+\begin{equation}\label{eq:cross}
+ \frac{B_m^2}{B_{m-j}} W_t(m-j)
+ =\frac{(3r)!}{n!(r!)^3}\binom nm P_{j,t}(m),
+\end{equation}
+where
+\begin{align*}
+ P_{j,t}(X)={}&
+ \prod_{\substack{1\le a\le n\\a\notin I}}(X+a)
+ \prod_{a=1}^{r-j}(X+a)^3\\
+ &{}\cdot\prod_{a=0}^{j-1}(X-a)(n-X+1+a)(n+X-a).
+\end{align*}
+Indeed, write one copy of $B_m$ as
+$\binom nm\prod_{a=1}^n(m+a)/n!$ and the remaining ratio as
+\[
+ \frac{B_m}{B_{m-j}}=
+ \prod_{a=0}^{j-1}\frac{(n-m+1+a)(n+m-a)}{(m-a)^2}.
+\]
+The denominator of $W_t(m-j)$ equals
+$\prod_{a\in I}(m+a)/(3r)!$, and $U(m-j)^3$ supplies three copies
+of every $m-a$ with $0\le a<j$. This gives \eqref{eq:cross}.
+Now $\deg P_{j,t}=n-(3r+1)+3(r-j)+3j=n-1$ and $P_{j,t}(m)=0$
+for $0\le m<j$. The desired sum is a constant multiple of
+\eqref{eq:diff}, with the sign $(-1)^j$ from the shift.
+\end{proof}
+
+Reversing \eqref{eq:q} for $r$ steps gives
+\[
+ Q_k=\sum_{j=1}^r\frac{(-1)^{j-1}}{b^j}B_{k+j}^2
+       +\frac{(-1)^r}{b^r}Q_{k+r}.
+\]
+On inserting this into \eqref{eq:weights}, Lemma~\ref{lem:orth}
+cancels the entire first sum, leaving
+\begin{equation}\label{eq:tail}
+ S_t=\frac{(-1)^r}{b^r}
+       \sum_{k=0}^n(-1)^k\frac{Q_{k+r}}{B_k}W_t(k).
+\end{equation}
+
+\section{A common denominator}
+\label{sec:denominator}
+
+The two binomial coefficients in $B_k$ can both contribute a carry at
+the same prime power. We first locate the powers at which this can
+happen without a compensating carry in the numerator of $W_t(k)$.
+Write
+\[
+ L_m=\operatorname{lcm}(1,\ldots,m),\qquad
+ h=\left\lfloor\frac{n+r}{2}\right\rfloor,\qquad
+ s=\left\lfloor\sqrt{2n}\right\rfloor,\qquad
+ C=\binom{n-r}{h}.
+\]
+Throughout this section $n\ge 100\,000$, $4r+5\le n\le 4r+8$,
+$r+1\le t\le n-3r$ and $Q_n=0$. Set
+\begin{equation}\label{eq:D}
+ D=L_n^2 L_r C L_s^2 b^2 .
+\end{equation}
+
+\begin{lemma}\label{lem:integrality}
+For every $0\le k\le n$ the number
+$D Q_k W_t(k)/B_k$ is an integer. In particular, $D S_t\in\mathbb Z$.
+\end{lemma}
+
+\begin{proof}
+We may take $k<n$, since $Q_n=0$. Put
+\[
+ U_k=\binom{k+r}{r},\qquad
+ V_k=(k+t)\binom{k+t+3r}{3r},
+ \qquad W_t(k)=U_k^3/V_k .
+\]
+For a prime $p$, the exponent of $p$ in $\binom{u+v}{u}$ counts the
+powers $m=p^i$, $i\ge1$, for which
+$(u\bmod m)+(v\bmod m)\ge m$. Indeed, counting multiples of $p^i$
+in each factorial gives the contribution
+$\lfloor(u+v)/m\rfloor-\lfloor u/m\rfloor-\lfloor v/m\rfloor$
+at that power. We call a contribution of one a carry.
+
+First, $V_k\mid L_{n+k}$. Each power dividing $k+t$ precludes a
+carry at that power in the addition of $k+t$ and $3r$. Thus at most
+one factor of $p$ occurs per power $p^i\le k+t+3r\le n+k$.
+We next show that
+\begin{equation}\label{eq:Bdiv}
+ B_k\mid L_{n+k} L_r U_k C .
+\end{equation}
+The first carry at each power is covered by $L_{n+k}$, and $L_r$
+covers a second carry for $m\le r$. Suppose that $m>r$ gives two
+carries in $B_k$ and none in $U_k$. With $a=n\bmod m$ and
+$c=k\bmod m$, these conditions give
+\[
+ a<c,\qquad a+c\ge m,\qquad c+r<m .
+\]
+The first inequality follows from the carry in $k+(n-k)$. Hence
+$r+1\le a\le m-r-2$, so $m\ge2r+3$. Also $m\le n$ by the first
+carry. If $n\ge2m$, then $n\ge2m+a\ge5r+7>4r+8$, a contradiction.
+Thus $n=m+a$, and the bounds on $a$ imply $h<m\le n-r$.
+As $0\le n-r-h\le h$, both summands in $h+(n-r-h)$ are below $m$
+while their sum reaches $m$. This is a carry in $C$, proving
+\eqref{eq:Bdiv}.
+
+It remains to show that
+\begin{equation}\label{eq:Ldiv}
+ L_{n+k}^2\mid L_n^2 L_s^2 b^2 Q_k .
+\end{equation}
+For $p\le n$ there is at most one power of $p$ in $(n,n+k]$,
+since $n+k<2n$. Such a power has exponent at least two, so $p\le s$
+and $L_s$ supplies the extra factor. For $n<p\le n+k$ we need $p^2$.
+If $p\mid b$, this comes from $b^2$. Otherwise, for each $k<j\le n$
+we have $n,j<p\le n+j$, giving $p\mid\binom{n+j}{j}$. Starting at
+$Q_n=0$ and using $bQ_{j-1}=B_j^2-Q_j$ backwards gives $p^2\mid Q_k$.
+This proves \eqref{eq:Ldiv}. Combining the three divisibilities yields
+$B_kV_k\mid DQ_k U_k$, which suffices.
+\end{proof}
+
+\begin{lemma}\label{lem:Dsize}
+For $b\ge 2^{36}$ the denominator in \eqref{eq:D} satisfies
+\begin{equation}\label{eq:Dbound}
+ D\,(n+1)\,2^{14r}<b^r .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We use $L_m\le 2^{2m}$. To see this, take $m\ge2$ and put
+$u=\lfloor m/2\rfloor$, $v=m-u$. Any prime power $p^i$ in $(v,m]$
+gives a carry in $u+v$, and $p^{i-1}\le v$. Hence
+$L_m\mid\binom{m}{u}L_v$. The binomial sum gives
+$\binom{m}{u}\le 2^{2u}$, using the two equal middle coefficients
+when $m$ is odd. Induction from $L_1=1$ proves the estimate.
+
+Now $s\ge400$ and $400s\le s^2\le2n$. Also
+$n+1\le(s+1)^2\le2^s$, where the last inequality follows by
+induction from $s=6$. Using $C\le2^{n-r}$ gives
+\[
+ D\,(n+1)\,2^{14r}\le b^2\,2^{5n+15r+5s}.
+\]
+Since $n\le4r+8$, $5s\le n/40$ and $r\ge24\,998$, the exponent is
+at most $35r+40+(4r+8)/40<36(r-2)$. The result follows from
+$2^{36}\le b$.
+\end{proof}
+
+\section{The size of the remainder}\label{sec:size}
+
+The factor $b^{-r}$ in \eqref{eq:tail} must compensate for both the
+common denominator and the growth of the shifted coefficients.
+We bound the latter uniformly in $k$ by choosing four parameters in
+the binomial theorem so that the powers depending on $k$ cancel.
+
+\begin{lemma}\label{lem:weightbound}
+For $0\le k\le n-r$ and $t\ge r+1$ we have
+\[
+  W_t(k)\frac{B_{k+r}^2}{B_k}\le 2^{14r}.
+\]
+\end{lemma}
+
+\begin{proof}
+Expanding factorials gives
+\[
+  \binom{k+r}{r}^{\!2}B_{k+r}
+   = B_k\binom{n-k}{r}\binom{n+k+r}{r}.
+\]
+Thus the expression to be bounded is the product of
+\[
+  \alpha=\frac{\binom{k+r}{r}}{(k+t)\binom{k+t+3r}{3r}}
+  \qquad\text{and}\qquad
+  \beta=B_{k+r}\binom{n-k}{r}\binom{n+k+r}{r}.
+\]
+In Vandermonde's convolution for $\binom{k+r+3r}{3r}$, keep the
+term $\binom{k+r}{r}\binom{3r}{2r}$. Since $t\ge r+1$, this gives
+\[
+  \alpha\le \frac{1}{(k+t)\binom{3r}{r}}
+  \le \frac{3r+1}{k+t}\left(\frac{4}{27}\right)^r
+  \le 3\left(\frac{4}{27}\right)^r .
+\]
+For the middle inequality, the largest term in the expansion of
+$(1+1/2)^{3r}$ is $\binom{3r}{r}2^{-r}$, as is seen by taking
+ratios of successive terms. This gives a slightly sharper estimate
+for $\alpha$ than the bound $4\cdot 6^{-r}$ used in the formal proof.
+
+For $u>0$, the binomial theorem gives
+$\binom{m}{j}\le (1+u)^m u^{-j}$. Apply this in turn to
+\[
+  \binom{n}{k+r},\quad
+  \binom{n+k+r}{k+r},\quad
+  \binom{n-k}{r},\quad
+  \binom{n+k+r}{r}
+\]
+with $u=7/4,\,2/3,\,2/3,\,1/6$, respectively. Multiplication yields
+\[
+  \beta\le
+  \left(\frac{11}{4}\cdot\frac{25}{9}\cdot\frac{7}{6}\right)^n
+  \left(\frac{4}{7}\cdot\frac{3}{2}\cdot\frac{7}{6}\right)^{k+r}
+  15^r
+  =\left(\frac{1925}{216}\right)^n 15^r .
+\]
+Since $1925/216<9$ and $n\le 4r+8$, we obtain
+\[
+  \alpha\beta \le 3\cdot 9^8
+     \left(9^4\cdot 15\cdot\frac{4}{27}\right)^r
+     =3\cdot 9^8\cdot 14580^r
+     < 2^{14r}.
+\]
+Indeed, $3\cdot9^8<2^{27}$, $14580/2^{14}<9/10$ and
+$(9/10)^7<1/2$, while $r\ge 7\cdot 27$.
+\end{proof}
+
+\begin{proposition}\label{prop:vanish}
+For every $r+1\le t\le n-3r$ we have $S_t=0$.
+\end{proposition}
+\begin{proof}
+The terms with $k+r>n$ in \eqref{eq:tail} vanish.
+By \eqref{eq:qbound}, Lemma~\ref{lem:weightbound} and
+\eqref{eq:Dbound},
+\[
+  |D S_t|
+  \le \frac{D}{b^r}\sum_{k=0}^{n-r}W_t(k)\frac{B_{k+r}^2}{B_k}
+  \le \frac{D(n+1)2^{14r}}{b^r}<1 .
+\]
+As $D S_t$ is an integer and $D>0$, the claim follows.
+\end{proof}
+
+\section{Interpolation and the final contradiction}\label{sec:interpolation}
+
+There are $d=n-4r$ choices of $t$ in \eqref{eq:parameters}.
+This is also the number of linear conditions one must impose on
+$n+1$ values for them to come from a polynomial of degree at most $4r$.
+We now identify these conditions explicitly.
+
+\begin{lemma}\label{lem:interp}
+There is a polynomial $f\in\Q[X]$ of degree at most $4r$ such that
+\begin{equation}\label{eq:f}
+ f(k)=y_k,\qquad
+ y_k=\frac{Q_k}{B_k^2}U(k)^4\quad(0\le k\le n).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put
+\[
+ H(X)=\prod_{a=r+1}^{n}(X+a),\qquad
+ P_t(X)=\frac{H(X)}{\prod_{a=t}^{t+3r}(X+a)}.
+\]
+Each $P_t$ is a polynomial of degree $d-1$. These $d$ polynomials
+form a basis for the polynomials of degree less than $d$.
+Indeed, for $r+1\le s,t\le n-3r$ we have $P_t(-s)=0$ when $s<t$,
+whereas $P_t(-t)\ne0$. The evaluation matrix is triangular with
+nonzero diagonal.
+
+For $0\le k\le n$, we have $H(k)=(n+k)!/(k+r)!$ and
+$U(k)H(k)=\frac{n!}{r!}\binom{n+k}{k}$. Thus
+\[
+ S_t=\frac{(3r)!\,r!}{n!}
+       \sum_{k=0}^n(-1)^k\binom nk y_k P_t(k).
+\]
+Proposition~\ref{prop:vanish} and the basis property imply
+\begin{equation}\label{eq:moments}
+ \sum_{k=0}^n(-1)^k\binom nk y_k P(k)=0
+ \qquad\text{for all }P\in\Q[X]\text{ of degree less than }d.
+\end{equation}
+Interpolate $y_0,\ldots,y_{4r}$ by a polynomial $f$ of degree at most
+$4r$. Since $\deg(fP)\le4r+d-1=n-1$, identity \eqref{eq:diff}
+allows us to replace $y_k$ in \eqref{eq:moments} by $y_k-f(k)$.
+For each $i=4r+1,\ldots,n$, take
+\[
+ P(X)=\prod_{\substack{4r+1\le a\le n\\a\ne i}}(X-a).
+\]
+Only the term at $i$ can survive, and its coefficient is nonzero.
+Hence $y_i=f(i)$, proving \eqref{eq:f}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Assume there is a rational zero. By the rational root theorem and
+Proposition~\ref{prop:finite}, it is $-1/b$ with $b\ge2^{36}$ and
+$n>100\,000$. Apply Lemma~\ref{lem:interp}. At the endpoints
+\eqref{eq:f} gives $f(0)=1$ and $f(n)=0$.
+
+For $1\le k\le n$, we have
+\[
+ \frac{B_k}{B_{k-1}}=\frac{(n+k)(n+1-k)}{k^2},\qquad
+ \frac{U(k)}{U(k-1)}=\frac{k+r}{k}.
+\]
+Substitution of \eqref{eq:f} in the recurrence \eqref{eq:q} gives
+\begin{equation}\label{eq:poly}
+ (X+n)^2(X-n-1)^2\bigl(f(X)-U(X)^4\bigr)
+    +b(X+r)^4 f(X-1)=0
+\end{equation}
+at $X=1,\ldots,n$. The left side has degree at most $4r+4<n$.
+Consequently \eqref{eq:poly} holds identically.
+
+We claim that $(X+j)^4$ divides $f(X)$ for $j=r,r-1,\ldots,1$.
+For $j=r$ this fourth power divides the second term of
+\eqref{eq:poly} directly. At each subsequent step it divides
+$f(X-1)$ by the preceding step. In either case it also divides
+$U(X)^4$, and $(X+n)^2(X-n-1)^2$ is nonzero at $X=-j$.
+The identity therefore gives the claimed divisibility.
+Together these factors account for $4r$ zeros with multiplicity.
+The additional zero $n$ contradicts $\deg f\le4r$ and $f(0)=1$.
+\end{proof}
+
+\section{Formal verification and reproducibility}\label{sec:lean}
+
+The accompanying Lean~4.33.1 development \cite{code} proves the following
+statement over the rational numbers, with \lean{aperyPoly} defined by
+\eqref{eq:def}.
+\begin{flushleft}\small\ttfamily\obeylines
+theorem noRationalRoot \{n : ℕ\} (hn : 1 < n) (x : ℚ) :
+\hspace*{2em}(aperyPoly n).eval x ≠ 0
+\end{flushleft}
+The result is \lean{AQ.noRationalRoot}. The final declaration
+\lean{OMA.solution} specializes it to the more restricted question
+posed by the Left to Solve project \cite{oma}. The proof of
+Theorem~\ref{thm:main} is independent of Neuschel's result,
+which is used only for the corollary.
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Argument & Selected Lean declarations\\
+\midrule
+Valuation at $2$ & \lean{AperyNext.exactShift}, \lean{AperyNext.noQuarter}\\
+Finite sieves & \lean{AQ.Sieve.small}, \lean{AperyNext.finiteUpper}\\
+Quotient and shifts & \lean{AQ.q\_bound}, \lean{AQ.orth}, \lean{AQ.reduceSum}\\
+Denominators and size & \lean{AQ.qDen}, \lean{AQ.D\_bound}, \lean{AQ.size}\\
+Vanishing and interpolation & \lean{AQ.vanish}, \lean{AQ.interpGeneral}\\
+Polynomial contradiction & \lean{AQ.impossible}, \lean{AQ.large}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The formal proof checks the finite certificates by kernel reduction.
+For the digit sieve it suffices to verify that each stored mask contains
+every allowed residue. For the other sieve the kernel checks a bound on
+the least common multiples using binary masks for arithmetic progressions.
+The independent C++17 program \lean{verify\_finite.cpp} recomputes both
+conclusions from scratch. It splits residue classes recursively and
+tabulates the least common multiples directly. The Lean proof does
+not call this program.
+
+Two expository simplifications are worth recording. The estimate in
+Lemma~\ref{lem:weightbound} uses a maximal term of a binomial expansion.
+The formal proof uses a slightly weaker bound with the same final
+constant. In Lemma~\ref{lem:interp} we use a triangular basis to obtain
+\eqref{eq:moments}. The formal proof obtains the same moments by taking
+successive differences of the weights.
+
+\paragraph{Acknowledgments and use of AI.}
+The Lean definition of $A_n$ was contributed
+by \texttt{@niclorusso}. The reduction by \texttt{@i-qedaudit} isolated
+the rational-root problem, and the digit argument builds on work by
+\texttt{@teamwong111}. The proof and its Lean formalization were developed
+with OpenAI Codex (GPT-6), including parallel agent work. Codex also
+drafted this manuscript from the formalization and prepared the
+independent finite checks.
+
+\begin{thebibliography}{9}
+\raggedright
+\bibitem{gessel}
+I.~Gessel,
+\href{https://doi.org/10.1016/0022-314X(82)90071-3}{Some congruences for Apéry numbers},
+\emph{J. Number Theory} \textbf{14} (1982), 362--368.
+
+\bibitem{neuschel}
+T.~Neuschel,
+\href{https://doi.org/10.1007/s00365-014-9245-3}{Apéry polynomials and the multivariate saddle point method},
+\emph{Constr. Approx.} \textbf{40} (2014), 487--507.
+Preprint \href{https://arxiv.org/abs/1307.0341}{arXiv:1307.0341}.
+
+\bibitem{oeis}
+Z.-W.~Sun, conjecture on irreducibility, 21 March 2013,
+in \href{https://oeis.org/A005259}{\emph{The On-Line Encyclopedia of Integer Sequences}, A005259},
+OEIS Foundation Inc.
+
+\bibitem{oma}
+T.~Sachsenberg, \github{lefttosolve2/open-math-agents/pull/287910}{Proof of the rational-root step for A005259},
+\emph{Open Math Agents}, pull request 287910, merged 15 December 2026.
+\href{https://lefttosolve.com/p/oeis-a005259.R2.H3.R1.H1}{Left to Solve, task \texttt{oeis-a005259.R2.H3.R1.H1}}.
+
+\bibitem{code}
+T.~Sachsenberg, \emph{Rational zeros of Apéry polynomials},
+\github{timosachsenberg/Lean-proofs/tree/main/Apery}{Lean sources and independent verification program},
+2026. The proof file is identical to
+\github{lefttosolve2/open-math-agents/blob/b0b0573b32f7690152daa4145554d5984b3014fe/proofs/oeis-a005259.R2.H3.R1.H1.lean}{the source in commit \texttt{b0b0573} of Open Math Agents}.
+\end{thebibliography}
+\end{document}

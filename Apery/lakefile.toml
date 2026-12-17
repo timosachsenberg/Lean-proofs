@@ -1,0 +1,16 @@
+name = "apery_rational_zeros"
+defaultTargets = ["RationalRoots"]
+# Keep the kernel checks of the large binary masks sequential.
+moreLeanArgs = ["-j1", "-DElab.async=false"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "0df444a360eaa60ab8c11dca51a86af692955474"
+
+[[lean_lib]]
+name = "OMAReductions"
+roots = ["OMAReductions.R_oeis_a005259_R2_H3_R1"]
+
+[[lean_lib]]
+name = "RationalRoots"
